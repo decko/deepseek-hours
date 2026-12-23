@@ -1,0 +1,166 @@
+#!/usr/bin/env -S gjs -m
+// SPDX-License-Identifier: GPL-2.0-or-later
+//
+// deepseek-hours — DeepSeek peak/off-peak billing status from the terminal.
+//
+//   deepseek-hours [status] [--json] [--at ISO-TIME]
+//   deepseek-hours next [--at ISO-TIME]
+//   deepseek-hours schedule [--days N] [--at ISO-TIME]
+//   deepseek-hours holidays
+//   deepseek-hours test
+//
+// --at understands 2026-12-24T01:00Z, 2026-12-24T01:00, 2026-12-24 01:00 and
+// plain dates (midnight UTC); times without a zone are UTC.
+
+import GLib from 'gi://GLib';
+
+const SELF = GLib.filename_from_uri(import.meta.url)[0];
+const ROOT = GLib.path_get_dirname(GLib.path_get_dirname(SELF));
+const Data = await import(GLib.filename_to_uri(`${ROOT}/lib/data.js`, null));
+const Format = await import(GLib.filename_to_uri(`${ROOT}/lib/format.js`, null));
+const Schedule = await import(GLib.filename_to_uri(`${ROOT}/lib/schedule.js`, null));
+
+const argv = ARGV;
+const args = argv.filter(a => !a.startsWith('--'));
+const flag = name => argv.includes(name);
+const option = name => {
+  const index = argv.indexOf(name);
+  return index >= 0 ? argv[index + 1] : undefined;
+};
+const command = args[0] ?? 'status';
+
+function fail(message) {
+  printerr(`deepseek-hours: ${message}`);
+  imports.system.exit(1);
+}
+
+function parseAt(text) {
+  if (!text)
+    return new Date();
+  let normalized = text.trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(normalized))
+    normalized += 'T00:00:00Z';
+  else if (/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2})?$/.test(normalized))
+    normalized = `${normalized.replace(' ', 'T')}Z`;
+  const date = new Date(normalized);
+  if (Number.isNaN(date.getTime()))
+    fail(`invalid --at time "${text}"`);
+  return date;
+}
+
+function loadHolidays() {
+  try {
+    const data = Data.loadHolidayData();
+    return Schedule.buildHolidays(data.holidays);
+  } catch (e) {
+    fail(e.message ?? String(e));
+  }
+}
+
+function statusLine(status, now) {
+  const verb = status.isPeak ? 'Off-peak starts' : 'Peak starts';
+  return `${verb} ${Format.timeLabel(status.until, now)} (in ${Format.formatDuration(status.remainingMs)} · ${Format.utcTimeLabel(status.until, now)})`;
+}
+
+function stateHeading(status) {
+  if (status.isPeak)
+    return 'PEAK — full list price';
+  const reason = Format.reasonLabel(status);
+  return reason ? `OFF-PEAK (${reason}) — 50% off` : 'OFF-PEAK — 50% off';
+}
+
+async function main() {
+  const now = parseAt(option('--at'));
+
+  switch (command) {
+  case 'test': {
+    const tests = await import(GLib.filename_to_uri(`${ROOT}/tests/schedule.test.js`, null));
+    const result = tests.run();
+    print(`ok — ${result.passed} assertions passed`);
+    return;
+  }
+
+  case 'holidays': {
+    const data = Data.loadHolidayData();
+    const holidays = loadHolidays();
+    print(`# ${data.source}`);
+    print(`# updated ${data.updated}`);
+    for (const day of [...holidays.keys()].sort())
+      print(`${day}  ${holidays.get(day)}`);
+    return;
+  }
+
+  case 'status':
+  case 'next': {
+    const holidays = loadHolidays();
+    const status = Schedule.getStatus(now, holidays);
+    const payload = {
+      now: now.toISOString(),
+      isPeak: status.isPeak,
+      reason: status.reason,
+      holiday: status.holiday,
+      until: status.until.toISOString(),
+      since: status.since ? status.since.toISOString() : null,
+      remainingMs: status.remainingMs,
+      nextIsPeak: status.nextIsPeak,
+    };
+    if (flag('--json')) {
+      print(JSON.stringify(payload, null, 2));
+      return;
+    }
+    if (command === 'next') {
+      print(statusLine(status, now));
+      return;
+    }
+    print(stateHeading(status));
+    print(`  now:  ${Format.localDateTime(now).format('%a %Y-%m-%d %H:%M')} local · ${Format.utcDateTime(now).format('%a %Y-%m-%d %H:%M')} UTC`);
+    print(`  next: ${statusLine(status, now)}`);
+    const windows = Format.localPeakWindows(now).map(w => `${w.utc} = ${w.local}`);
+    print(`  peak windows (Mon–Fri UTC, except Chinese holidays): ${windows.join('; ')}`);
+    print(`  local timezone: ${Format.localTimezoneLabel(now)}`);
+    return;
+  }
+
+  case 'schedule': {
+    const holidays = loadHolidays();
+    const daysText = option('--days');
+    const days = daysText ? Number(daysText) : 7;
+    if (!Number.isFinite(days) || days <= 0 || days > 60)
+      fail('--days must be between 1 and 60');
+    const status = Schedule.getStatus(now, holidays);
+    const segments = Schedule.getUpcoming(now, holidays, {
+      horizonHours: days * 24,
+      limit: 500,
+    });
+    if (flag('--json')) {
+      print(JSON.stringify(segments.map(seg => ({
+        isPeak: seg.isPeak,
+        start: seg.start.toISOString(),
+        end: seg.end.toISOString(),
+        ongoing: seg.ongoing,
+        reason: seg.reason,
+        holiday: seg.holiday,
+      })), null, 2));
+      return;
+    }
+    print(`now: ${Format.localDateTime(now).format('%a %Y-%m-%d %H:%M')} local · ${Format.utcDateTime(now).format('%a %Y-%m-%d %H:%M')} UTC · ${status.isPeak ? 'peak' : 'off-peak'}`);
+    for (const seg of segments) {
+      const state = seg.isPeak ? 'peak    ' : 'off-peak';
+      const local = Format.rangeLabel(seg.start, seg.end, now, {ongoing: seg.ongoing});
+      const startUtc = Format.utcDateTime(seg.start);
+      const endUtc = Format.utcDateTime(seg.end);
+      const sameUtcDay = startUtc.format('%Y-%m-%d') === endUtc.format('%Y-%m-%d');
+      const utc = sameUtcDay
+        ? `${startUtc.format('%m-%d %H:%M')}–${endUtc.format('%H:%M')} UTC`
+        : `${startUtc.format('%m-%d %H:%M')}–${endUtc.format('%m-%d %H:%M')} UTC`;
+      print(`${state}  ${local.padEnd(38)} ${utc}`);
+    }
+    return;
+  }
+
+  default:
+    fail(`unknown command "${command}" (try: status, next, schedule, holidays, test)`);
+  }
+}
+
+await main();

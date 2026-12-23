@@ -1,0 +1,27 @@
+{
+  "currency": "USD",
+  "unit": "per 1M tokens",
+  "source": "https://api-docs.deepseek.com/quick_start/pricing",
+  "retrieved": "2026-12-23",
+  "note": "Off-peak rates are half of peak rates. Prices are list prices for cache-miss input and output tokens.",
+  "models": [
+    {
+      "id": "deepseek-flash",
+      "version": "DeepSeek-V4.1-Flash-1214",
+      "rates": {
+        "cacheHit": {"offPeak": 0.003, "peak": 0.006},
+        "cacheMiss": {"offPeak": 0.15, "peak": 0.3},
+        "output": {"offPeak": 0.6, "peak": 1.2}
+      }
+    },
+    {
+      "id": "deepseek-v4-pro",
+      "version": "DeepSeek-V4-Pro-0813",
+      "rates": {
+        "cacheHit": {"offPeak": 0.022, "peak": 0.044},
+        "cacheMiss": {"offPeak": 0.66, "peak": 1.32},
+        "output": {"offPeak": 1.98, "peak": 3.96}
+      }
+    }
+  ]
+}

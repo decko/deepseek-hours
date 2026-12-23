@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.deepseek-hours" path="/org/gnome/shell/extensions/deepseek-hours/">
+    <key name="panel-mode" type="s">
+      <choices>
+        <choice value="state-countdown"/>
+        <choice value="state"/>
+        <choice value="countdown"/>
+        <choice value="dot"/>
+        <choice value="fire-countdown"/>
+        <choice value="fire"/>
+      </choices>
+      <default>'state-countdown'</default>
+      <summary>Panel label</summary>
+      <description>What the top-bar indicator shows: state and countdown, state only, countdown only, a coloured dot, a compact fire icon with countdown, or a compact fire icon only.</description>
+    </key>
+    <key name="colorize-panel" type="b">
+      <default>true</default>
+      <summary>Colour the status indicator</summary>
+      <description>Green dot / coloured fire icon while peak; monochrome otherwise.</description>
+    </key>
+    <key name="show-prices" type="b">
+      <default>true</default>
+      <summary>Show prices in the menu</summary>
+      <description>Show the bundled per-model off-peak and peak list prices in the menu.</description>
+    </key>
+    <key name="extra-holidays" type="s">
+      <default>''</default>
+      <summary>Extra off-peak dates</summary>
+      <description>Comma- or space-separated dates (YYYY-MM-DD) or inclusive ranges (YYYY-MM-DD..YYYY-MM-DD) treated as Chinese public holidays in addition to the bundled calendar.</description>
+    </key>
+  </schema>
+</schemalist>

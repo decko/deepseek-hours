@@ -1,0 +1,9 @@
+{
+  "uuid": "deepseek-hours@birosca.cc",
+  "name": "DeepSeek Hours",
+  "description": "Shows whether the DeepSeek API platform is in peak or off-peak billing, with a countdown to the next switch, the peak windows in local time, the next 24 hours timeline, and current per-model list prices. Off-peak API usage costs half price. Includes compact fire-icon panel modes (coloured at peak, monochrome off-peak).",
+  "version": 2,
+  "shell-version": ["45", "46", "47", "48", "49", "50", "51"],
+  "url": "https://github.com/decko/deepseek-hours",
+  "settings-schema": "org.gnome.shell.extensions.deepseek-hours"
+}

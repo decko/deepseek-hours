@@ -1,0 +1,61 @@
+/* DeepSeek Hours — panel and menu styles. */
+
+.dsh-dot {
+  font-size: 0.72em;
+  padding-right: 2px;
+}
+
+.dsh-fire-icon {
+  icon-size: 16px;
+  -st-icon-style: regular;
+}
+
+.dsh-fire-offpeak {
+  -st-icon-style: symbolic;
+  color: #e6e5e3;
+}
+
+.dsh-fire-spaced {
+  padding-right: 3px;
+}
+
+.dsh-colour-offpeak {
+  color: #33d17a;
+}
+
+.dsh-colour-peak {
+  color: #f6d32d;
+}
+
+.dsh-panel-label {
+  padding-right: 2px;
+}
+
+.dsh-status-text {
+  font-weight: 700;
+}
+
+.dsh-small {
+  font-size: 0.93em;
+}
+
+.dsh-warn {
+  color: #f66151;
+}
+
+.dsh-row-peak {
+  font-weight: 600;
+}
+
+.dsh-price {
+  font-size: 0.88em;
+}
+
+.dsh-price-head {
+  font-size: 0.8em;
+  opacity: 0.8;
+}
+
+.dsh-price-active {
+  font-weight: 700;
+}
